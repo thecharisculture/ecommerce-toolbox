@@ -1,0 +1,9 @@
+CSV Row,Title,Variant SKU,Cost,Price,Margin (%),Maximum Cost,Meets Margin,Status
+2,High Margin,MRG-HI,50.00,100.00,50.0000,60.00,Yes,OK
+3,At Line,MRG-AT,60.00,100.00,40.0000,60.00,Yes,OK
+4,Low Margin,MRG-LO,70.00,100.00,30.0000,60.00,No,Margin below 40%
+5,Small Pin,PIN-S,2.65,4.42,40.0452,2.65,Yes,OK
+6,Tiny Pin,PIN-T,2.66,4.42,39.8190,2.65,No,Margin below 40%
+7,Below Cost,MRG-LOSS,105.00,100.00,-5.0000,,,Price below cost
+8,No Cost,MRG-NC,,100.00,,,,Missing cost
+9,Zero Price,MRG-ZP,50.00,0.00,,,,Price is 0.00 (treated as missing)

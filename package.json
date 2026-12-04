@@ -1,0 +1,21 @@
+{
+  "name": "commerce-toolbox",
+  "description": "Local CLI tools for checking prices, validating discounts, and working with commerce CSVs.",
+  "version": "0.1.0",
+  "private": true,
+  "bin": {
+    "toolbox": "./toolbox.mjs"
+  },
+  "files": [
+    "toolbox.mjs",
+    "cli/help.mjs",
+    "cli/percent-checker.mjs",
+    "scripts/commerce-data/sale-percent-check/check_sale_percent.py"
+  ],
+  "scripts": {
+    "test": "node --test tests/toolbox.test.mjs tests/percent-checker.test.mjs tests/help.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

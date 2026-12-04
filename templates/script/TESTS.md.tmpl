@@ -1,0 +1,33 @@
+# {{title}} tests
+
+These tests show what the script promises. If a change breaks a promise, a test fails and names it.
+
+**Run them** from the repository root:
+
+```bash
+python3 -m unittest discover -s scripts/{{path}} -p 'test_*.py'
+```
+
+Test code: [test_{{module}}.py](test_{{module}}.py). Test terms: [repo conventions](../../../docs/conventions.md#terminology).
+
+## Test data (fixtures)
+
+| Scenario | Inputs | Expected outputs | Exit code |
+|---|---|---|---|
+| <scenario> | `<scenario>.input.csv` | `<scenario>-<mode>.expected.csv` | <0 or 1> |
+
+<One table row per input row that matters: what it contains and what it exercises.>
+
+## <Area>: `<TestClass>`
+
+| Test | What it proves |
+|---|---|
+| `test_<name>` | <One plain sentence, with the real values.> |
+
+## Not covered yet
+
+- <Behavior the script has that no test reaches.>
+
+## When you change the script
+
+If you change the output on purpose, update the matching `.expected` file in `fixtures/` and add or edit the row in this file. A golden test that fails without a deliberate output change means something broke.

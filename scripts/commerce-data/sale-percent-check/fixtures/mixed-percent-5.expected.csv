@@ -1,0 +1,7 @@
+CSV Row,Title,Variant SKU,Sale Price,Compare At Price,Sale Percentage (%),Target Sale Price,Matches Target,Status
+2,Gold Ring,RNG-S,95.00,100.00,5.0000,95.00,Yes,OK
+3,Black Tee,TEE-BK-M,848.35,893.00,5.0000,848.35,Yes,OK
+4,Grey Hoodie,HOD-GR-L,105.00,100.00,-5.0000,,,Sale price is above compare-at
+5,Blank Mug,MUG-01,25.00,,,,,Missing compare-at price
+6,Canvas Bag,BAG-01,20.00,0.00,,,,Compare-at price is 0.00 (treated as missing)
+7,Natural Tote,TOTE-01,,30.00,,,,Missing sale price

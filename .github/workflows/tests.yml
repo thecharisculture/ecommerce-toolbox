@@ -1,0 +1,61 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Scan the tracked snapshot with TruffleHog
+        env:
+          TRUFFLEHOG_IMAGE: trufflesecurity/trufflehog:3.94.3@sha256:8837fd74692f6da826b51bc008b6bcf0dd2d70d31d06792673872a235d9b7e39
+        shell: bash
+        run: |
+          snapshot=$(mktemp -d)
+          trap 'rm -rf "$snapshot"' EXIT
+          git archive HEAD | tar -x -C "$snapshot"
+
+          # Keep potential secret values out of public Actions logs.
+          status=0
+          docker run --rm --network none \
+            --mount "type=bind,source=$snapshot,target=/scan,readonly" \
+            "$TRUFFLEHOG_IMAGE" filesystem /scan \
+            --no-update --no-verification --fail --fail-on-scan-errors \
+            >/dev/null 2>&1 || status=$?
+
+          case "$status" in
+            0) echo "No potential secrets found in the tracked snapshot." ;;
+            183) echo "::error::TruffleHog found a potential secret. Reproduce the scan locally to investigate."; exit 1 ;;
+            *) echo "::error::TruffleHog could not complete the scan (exit $status)."; exit 1 ;;
+          esac
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Launcher tests (Node)
+        run: npm test
+
+      - name: Script tests (Python)
+        run: python tools/run_tests.py

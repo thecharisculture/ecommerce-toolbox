@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sale Percent Check · Commerce Toolbox</title>
+  <link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body data-root="../../" data-page="pages/commerce-data/sale-percent-check.html">
+  <nav id="sidebar" aria-label="Scripts"></nav>
+  <main>
+    <h1>Sale Percent Check</h1>
+    <p class="lede">Checks a sale file before you push it to the store. If anything is flagged, fix it before it goes live.</p>
+
+    <h2>What it does</h2>
+    <p>You give it a sale file: a Matrixify export of just the products going on sale. For each row it compares the <strong>sale price</strong> (what the customer pays) to the <strong>compare-at price</strong> (the "was" price shown crossed out), and works out how much is taken off.</p>
+    <p>It writes a new report spreadsheet with one line per product, saying either <span class="status-ok">OK</span> or what's wrong with that row. Your original file is never changed.</p>
+    <div class="callout">This only checks the file you give it. It doesn't connect to Shopify or look at live prices.</div>
+
+    <h2>When to use it</h2>
+    <ul>
+      <li>Before pushing a sale file: check that every product is marked down by the amount you planned, such as exactly 5% off.</li>
+      <li>After editing prices in the file: catch products with a missing or zero price, or a sale price above the "was" price.</li>
+      <li>Checking MAP: make sure nothing is discounted deeper than a vendor allows, such as no more than 5% off retail.</li>
+      <li>Checking a sale range: make sure every product in a "20–30% off" event really is between 20% and 30% off.</li>
+    </ul>
+
+    <h3>What the file needs</h3>
+    <p>A Matrixify export with just the sale products, and at least these two columns:</p>
+    <ul>
+      <li><code>Variant Price</code>: the sale price</li>
+      <li><code>Variant Compare At Price</code>: the "was" price</li>
+    </ul>
+    <p>If it also has <code>ID</code>, <code>Title</code>, <code>Variant ID</code>, or <code>Variant SKU</code>, those are copied into the report so you can find each product.</p>
+
+    <h2>How to run it</h2>
+    <p>Open a terminal in the toolbox folder and run:</p>
+    <pre><code>python3 scripts/commerce-data/sale-percent-check/check_sale_percent.py \
+  --file path/to/prices.csv \
+  --output path/to/report.csv</code></pre>
+    <p>To check that every product is exactly a given percent off, add <code>--percent</code>:</p>
+    <pre><code>python3 scripts/commerce-data/sale-percent-check/check_sale_percent.py \
+  --file path/to/prices.csv \
+  --output path/to/report.csv \
+  --percent 5</code></pre>
+    <p>To check MAP (no product more than 5% off), use <code>--max-percent</code> instead:</p>
+    <pre><code>python3 scripts/commerce-data/sale-percent-check/check_sale_percent.py \
+  --file path/to/prices.csv \
+  --output path/to/report.csv \
+  --max-percent 5</code></pre>
+    <p>Add <code>--min-percent</code> as well to check a range, such as <code>--min-percent 20 --max-percent 30</code>. Leave products with no MAP or a custom MAP out of the file before you run it.</p>
+    <h3>The short way: <code>toolbox percent-checker</code></h3>
+    <p>If the <code>toolbox</code> command is set up, you can skip the flags. Type what you want to check, the sheet, and the percent:</p>
+    <table>
+      <thead><tr><th>Type this</th><th>To check</th></tr></thead>
+      <tbody>
+        <tr><td><code>toolbox percent-checker review sheet.csv</code></td><td>Each product's discount, flagging only bad prices.</td></tr>
+        <tr><td><code>toolbox percent-checker sale sheet.csv 5</code></td><td>Every product is exactly 5% off.</td></tr>
+        <tr><td><code>toolbox percent-checker map sheet.csv 5</code></td><td>Nothing is more than 5% off (MAP).</td></tr>
+        <tr><td><code>toolbox percent-checker min sheet.csv 20</code></td><td>Everything is at least 20% off.</td></tr>
+        <tr><td><code>toolbox percent-checker range sheet.csv 20 30</code></td><td>Everything is between 20% and 30% off.</td></tr>
+        <tr><td><code>toolbox percent-checker margin products.csv 40</code></td><td>Every product keeps at least a 40% margin: what you paid (<code>Variant Cost</code>) against what you sell for (<code>Variant Price</code>). The sheet needs a <code>Variant Cost</code> column. The report talks in cost, price and margin, e.g. <code>Margin below 40%</code> or <code>Price below cost</code>.</td></tr>
+      </tbody>
+    </table>
+    <p>The report is saved next to your sheet and named after the check, so <code>sheet.csv</code> checked with <code>map 5</code> becomes <code>sheet.map-5.report.csv</code>. Add <code>--output</code> to save it somewhere else, or <code>--verbose</code> for a fuller summary. If you type something wrong, it tells you what's missing and shows an example. Run <code>toolbox percent-checker --help</code> to see the list any time.</p>
+    <p>You only need Python 3.9 or newer. There's nothing to install.</p>
+
+    <h3>Options</h3>
+    <table>
+      <thead><tr><th>Option</th><th>What it's for</th></tr></thead>
+      <tbody>
+        <tr><td><code>--file</code></td><td>The spreadsheet to check. Required.</td></tr>
+        <tr><td><code>--output</code></td><td>Where to save the report. If you leave it out, it's saved as <code>sale-percent-report.csv</code> in the folder you're in.</td></tr>
+        <tr><td><code>--percent</code></td><td>The discount every product should have, like <code>5</code> for 5% off. Products that don't match are flagged.</td></tr>
+        <tr><td><code>--max-percent</code></td><td>The deepest discount allowed, like <code>5</code> for MAP. Products discounted more than this are flagged. Can't be used with <code>--percent</code>.</td></tr>
+        <tr><td><code>--min-percent</code></td><td>The smallest discount allowed. Products discounted less than this are flagged. Can't be used with <code>--percent</code>.</td></tr>
+        <tr><td><code>--sale-column</code></td><td>Only needed if your sale price column isn't called <code>Variant Price</code>.</td></tr>
+        <tr><td><code>--compare-column</code></td><td>Only needed if your compare-at column isn't called <code>Variant Compare At Price</code>.</td></tr>
+        <tr><td><code>--verbose</code></td><td>Prints a fuller summary when it finishes, including a count of each problem found.</td></tr>
+        <tr><td><code>--demo</code></td><td>Shows a five-second progress bar first. For demos only.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Reading the report</h2>
+    <p>When it finishes, the terminal shows a one-line summary:</p>
+    <pre><code>output/report.csv: 6 rows, 2 OK, 4 flagged</code></pre>
+    <p>The report has one line per product, with its row number from your file, its title and SKU, both prices, the discount, and a status. With <code>--percent</code> it also shows the sale price the product <em>should</em> have and whether it matches. With <code>--max-percent</code> it shows the lowest price allowed (<code>Minimum Price</code>), and with <code>--min-percent</code> the highest price allowed (<code>Maximum Price</code>).</p>
+
+    <h3>What each status means</h3>
+    <table>
+      <thead><tr><th>Status</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td class="status-ok">OK</td><td>Both prices are there and make sense. With <code>--percent</code>, the discount is also exactly right.</td></tr>
+        <tr><td class="status-flag">Missing sale price</td><td>The sale price cell is empty.</td></tr>
+        <tr><td class="status-flag">Missing compare-at price</td><td>The compare-at price cell is empty, so there's nothing to compare against.</td></tr>
+        <tr><td class="status-flag">Compare-at price is 0.00</td><td>Shopify often writes 0.00 when there's no compare-at price, so this is treated as missing.</td></tr>
+        <tr><td class="status-flag">Sale price is 0.00</td><td>The product would be free. Usually a mistake.</td></tr>
+        <tr><td class="status-flag">Invalid price</td><td>A price cell has something that isn't a number, like text.</td></tr>
+        <tr><td class="status-flag">Prices must be finite and nonnegative</td><td>A price is negative or not a real number.</td></tr>
+        <tr><td class="status-flag">Sale price is above compare-at</td><td>The product costs more than its "was" price, so it isn't actually on sale.</td></tr>
+        <tr><td class="status-flag">Not 5% off</td><td>Only with <code>--percent</code>. The prices are fine, but the discount isn't the one you asked for.</td></tr>
+        <tr><td class="status-flag">More than 5% off</td><td>Only with <code>--max-percent</code>. The product is priced below the lowest allowed price. For MAP, this is a violation.</td></tr>
+        <tr><td class="status-flag">Less than 20% off</td><td>Only with <code>--min-percent</code>. The product isn't discounted enough.</td></tr>
+      </tbody>
+    </table>
+    <p>Flagged products stay in the report with the reason, so you can find and fix them.</p>
+
+    <h2>How the discount is worked out</h2>
+    <p><strong>Discount = (compare-at price − sale price) ÷ compare-at price × 100</strong></p>
+    <p>For example, a product that was $893.00 and now sells for $848.35:</p>
+    <pre><code>($893.00 − $848.35) ÷ $893.00 × 100 = 5.0000% off</code></pre>
+    <ul>
+      <li>If the discount comes out negative, the sale price is <em>higher</em> than the compare-at price, and the product is flagged.</li>
+      <li>Prices like <code>$1,234.56</code> are fine. The dollar sign and commas are ignored.</li>
+      <li>With <code>--percent</code>, <code>--min-percent</code> or <code>--max-percent</code>, the expected price is rounded to the nearest cent. For example, 5% off $4.42 is $4.199, which rounds to $4.20.</li>
+    </ul>
+
+    <h2>Example</h2>
+    <p>Here's a small sample file checked for exactly 5% off:</p>
+    <table>
+      <thead><tr><th>Product</th><th>Sale</th><th>Compare-at</th><th>Discount</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Gold Ring</td><td>$95.00</td><td>$100.00</td><td>5.0000%</td><td class="status-ok">OK</td></tr>
+        <tr><td>Black Tee</td><td>$848.35</td><td>$893.00</td><td>5.0000%</td><td class="status-ok">OK</td></tr>
+        <tr><td>Grey Hoodie</td><td>$105.00</td><td>$100.00</td><td>−5.0000%</td><td class="status-flag">Sale price is above compare-at</td></tr>
+        <tr><td>Blank Mug</td><td>$25.00</td><td>(empty)</td><td></td><td class="status-flag">Missing compare-at price</td></tr>
+        <tr><td>Canvas Bag</td><td>$20.00</td><td>$0.00</td><td></td><td class="status-flag">Compare-at price is 0.00</td></tr>
+        <tr><td>Natural Tote</td><td>(empty)</td><td>$30.00</td><td></td><td class="status-flag">Missing sale price</td></tr>
+      </tbody>
+    </table>
+    <p>The hoodie costs more than its "was" price, so it's flagged. The last three are missing a price, so no discount can be worked out.</p>
+
+    <h2>Pass or fail</h2>
+    <p>If you run this from another tool or an automation, it also reports a simple result code when it finishes:</p>
+    <table>
+      <thead><tr><th>Code</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>0</code></td><td>Every product is OK.</td></tr>
+        <tr><td><code>1</code></td><td>At least one product is flagged. The report is still saved.</td></tr>
+        <tr><td><code>2</code></td><td>The command was typed wrong, such as a missing <code>--file</code>.</td></tr>
+      </tbody>
+    </table>
+  </main>
+  <script src="../../registry.js"></script>
+  <script src="../../assets/app.js"></script>
+</body>
+</html>

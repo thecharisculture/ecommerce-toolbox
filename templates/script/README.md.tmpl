@@ -1,0 +1,48 @@
+# {{title}}
+
+{{description}}
+
+## Requirements
+
+Python 3.10+, standard library only.
+
+## Usage
+
+Run from the repository root:
+
+```bash
+python3 scripts/{{path}}/{{module}}.py \
+  --file path/to/input.csv \
+  --output path/to/report.csv
+```
+
+| Argument | Required | Meaning |
+|---|---|---|
+| `--file` | yes | Input CSV path |
+| `--output` | no | Report path. Default: `{{slug}}-report.csv` in the current directory. |
+
+## Output
+
+<Describe the report columns and what each status means.>
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | Success |
+| `1` | Problems found in the data. The report is still written. |
+| `2` | Bad arguments (argparse) |
+
+## Terms
+
+| Term | Meaning in this script |
+|---|---|
+| <Term> | <Plain-language meaning, as this script uses it.> |
+
+## Tests
+
+```bash
+python3 -m unittest discover -s scripts/{{path}} -p 'test_*.py'
+```
+
+What each test proves, and its fixtures: [TESTS.md](TESTS.md).

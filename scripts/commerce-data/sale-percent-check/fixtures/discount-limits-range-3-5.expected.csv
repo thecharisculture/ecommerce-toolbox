@@ -1,0 +1,8 @@
+CSV Row,Title,Variant SKU,Sale Price,Compare At Price,Sale Percentage (%),Maximum Price,Within Min,Minimum Price,Within Max,Status
+2,Gold Ring,RNG-S,95.00,100.00,5.0000,97.00,Yes,95.00,Yes,OK
+3,Black Tee,TEE-BK-M,97.00,100.00,3.0000,97.00,Yes,95.00,Yes,OK
+4,Blue Cap,CAP-BL,100.00,100.00,0.0000,97.00,No,95.00,Yes,Less than 3% off
+5,Green Scarf,SCF-GR,94.99,100.00,5.0100,97.00,Yes,95.00,No,More than 5% off
+6,Small Pin,PIN-S,4.20,4.42,4.9774,4.29,Yes,4.20,Yes,OK
+7,Tiny Pin,PIN-T,4.19,4.42,5.2036,4.29,Yes,4.20,No,More than 5% off
+8,Grey Hoodie,HOD-GR-L,105.00,100.00,-5.0000,,,,,Sale price is above compare-at

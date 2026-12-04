@@ -1,0 +1,9 @@
+Handle,Title,Variant SKU,Variant Cost,Variant Price
+high-margin,High Margin,MRG-HI,50.00,100.00
+at-line,At Line,MRG-AT,60.00,100.00
+low-margin,Low Margin,MRG-LO,70.00,100.00
+pin-small,Small Pin,PIN-S,2.65,4.42
+pin-tiny,Tiny Pin,PIN-T,2.66,4.42
+below-cost,Below Cost,MRG-LOSS,105.00,100.00
+no-cost,No Cost,MRG-NC,,100.00
+zero-price,Zero Price,MRG-ZP,50.00,0.00
