@@ -8,11 +8,22 @@ With `--percent`, it also checks each row against an exact target discount. With
 
 ## Input
 
-A streamlined Matrixify export holding only the rows on sale, with at least `Variant Price` and `Variant Compare At Price`. `ID`, `Title`, `Variant ID`, and `Variant SKU` are copied into the report when present. Inputs are expected to be clean; this is not built for full Shopify catalog exports, where image-only rows and products that aren't on sale would be flagged.
+Use a comma-separated CSV with a header row and one data row per variant you want to check. Include the variants you intend to put on sale, even if a price is missing and you want the checker to flag it.
+
+| Check | Required headers | Meaning |
+|---|---|---|
+| Discount | `Variant Price`, `Variant Compare At Price` | The selling price you want to check and its compare-at price. |
+| Margin | `Variant Cost`, `Variant Price` | The unit cost and selling price. |
+
+`ID`, `Title`, `Variant ID`, and `Variant SKU` are optional and copied into the report when present. Each required header must appear exactly once. If your CSV uses different names, pass the exact headers with `--sale-column` and `--compare-column`. In margin mode those flags refer to cost and selling price, respectively.
+
+- **Matrixify (our workflow):** Export the relevant Shopify variants with the pricing columns above. If you're checking an upcoming sale, make sure the CSV contains the prices you plan to use, not just the prices that are live today.
+- **Native Shopify export:** Don't use a full catalog export as-is. Keep only the variants you're checking, remove image-only and other non-pricing rows, and rename or map the price headers as needed. The checker evaluates every row you give it; it does not identify sale variants or skip extra rows for you.
+- **Your own CSV:** You can build the same file from a spreadsheet or a read-only store query using an authorized tool, such as a Shopify-connected MCP tool. Flatten the results to one row per variant and use the headers above. The checker itself never queries Shopify.
 
 ## Shortcut
 
-`toolbox percent-checker <mode> <sheet> [percent...]` runs this script with plain-language modes: `review`, `sale`, `map`, `min`, `range`, `margin`. It builds the flags below and names the report after the mode. Full table: [root README](../../../README.md#toolbox-percent-checker).
+`toolbox percent-checker <mode> <sheet> [percent...]` runs this script with plain-language modes: `review`, `sale`, `map`, `min`, `range`, `margin`. It builds the flags below and names the report after the mode. Full table: [root README](../../../README.md#what-percent-checker-can-check).
 
 ## Requirements
 
@@ -45,8 +56,6 @@ python3 scripts/commerce-data/sale-percent-check/check_sale_percent.py \
 Stdout always carries just the one summary line. Verbose details and the progress bar go to stderr, so scripts that read stdout aren't affected.
 
 `--percent` cannot be combined with `--min-percent` or `--max-percent` (exit 2). `--min-percent` and `--max-percent` can be used together; `--min-percent` greater than `--max-percent` is exit 2.
-
-The two default price headers are the Matrixify (and Shopify) column names. Use exact header text if your file differs. Each must appear exactly once in the input.
 
 ## Output
 

@@ -13,8 +13,8 @@
     <p class="lede">Checks a sale file before you push it to the store. If anything is flagged, fix it before it goes live.</p>
 
     <h2>What it does</h2>
-    <p>You give it a sale file: a Matrixify export of just the products going on sale. For each row it compares the <strong>sale price</strong> (what the customer pays) to the <strong>compare-at price</strong> (the "was" price shown crossed out), and works out how much is taken off.</p>
-    <p>It writes a new report spreadsheet with one line per product, saying either <span class="status-ok">OK</span> or what's wrong with that row. Your original file is never changed.</p>
+    <p>You give it a CSV with one row per variant you want to check. For each row it compares the <strong>sale price</strong> (what the customer pays) to the <strong>compare-at price</strong> (the "was" price shown crossed out), and works out how much is taken off.</p>
+    <p>It writes a new report spreadsheet with one line per input row, saying either <span class="status-ok">OK</span> or what's wrong with that row. Your original file is never changed.</p>
     <div class="callout">This only checks the file you give it. It doesn't connect to Shopify or look at live prices.</div>
 
     <h2>When to use it</h2>
@@ -26,7 +26,7 @@
     </ul>
 
     <h3>What the file needs</h3>
-    <p>A Matrixify export with just the sale products, and at least these two columns:</p>
+    <p>We use Matrixify to export just the variants we want to check, but any CSV with the same layout works. Don't use a full Shopify catalog export as-is: filter to the variants you want to check and remove image-only or other non-pricing rows. For discounts, include:</p>
     <ul>
       <li><code>Variant Price</code>: the sale price</li>
       <li><code>Variant Compare At Price</code>: the "was" price</li>
@@ -63,7 +63,7 @@
       </tbody>
     </table>
     <p>The report is saved next to your sheet and named after the check, so <code>sheet.csv</code> checked with <code>map 5</code> becomes <code>sheet.map-5.report.csv</code>. Add <code>--output</code> to save it somewhere else, or <code>--verbose</code> for a fuller summary. If you type something wrong, it tells you what's missing and shows an example. Run <code>toolbox percent-checker --help</code> to see the list any time.</p>
-    <p>You only need Python 3.9 or newer. There's nothing to install.</p>
+    <p>The direct script needs Python 3.10 or newer. The <code>toolbox</code> shortcut also needs Node.js 20 or newer.</p>
 
     <h3>Options</h3>
     <table>
