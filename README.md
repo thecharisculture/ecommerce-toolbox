@@ -20,6 +20,12 @@ toolbox percent-checker map sheet.csv 5
 
 `npm link` points the command at your local checkout; nothing is published to npm. To remove the link, run `npm unlink -g commerce-toolbox`.
 
+## Prepare your CSV
+
+Our team uses Matrixify to export a focused set of Shopify variants and pricing columns. **Matrixify is recommended, not required.** The checker needs a CSV with one row per variant you intend to check: `Variant Price` and `Variant Compare At Price` for discounts, or `Variant Cost` and `Variant Price` for margin.
+
+Don't feed it the full Shopify product export as-is. Filter to the variants you're checking, remove rows that only carry images or other non-pricing data, and map the headers if needed. You can also build the same CSV from a read-only store query using a tool you already have access to. See the [input format](scripts/commerce-data/sale-percent-check/README.md#input) for details.
+
 ## What `percent-checker` can check
 
 | Example | What it checks |
