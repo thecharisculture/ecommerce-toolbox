@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run the unit tests of every script folder in the repository.
 
-Each folder under scripts/ that contains test_*.py is tested separately,
+Each folder under src/ that contains test_*.py is tested separately,
 so one broken script does not hide the results of the others.
 Exit status is 0 only if every folder passes.
 """
@@ -11,13 +11,13 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-SCRIPTS = REPO / 'scripts'
+SRC = REPO / 'src'
 
 
 def main():
-    folders = sorted({path.parent for path in SCRIPTS.rglob('test_*.py')})
+    folders = sorted({path.parent for path in SRC.rglob('test_*.py')})
     if not folders:
-        print('No test files found under scripts/')
+        print('No test files found under src/')
         return 1
 
     results = []

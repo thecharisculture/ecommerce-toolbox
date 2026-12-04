@@ -6,8 +6,8 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-const launcher = fileURLToPath(new URL('../toolbox.mjs', import.meta.url));
-const fixtures = new URL('../scripts/commerce-data/sale-percent-check/fixtures/', import.meta.url);
+const launcher = fileURLToPath(new URL('../bin/toolbox.mjs', import.meta.url));
+const fixtures = new URL('../src/commerce-data/sale-percent-check/fixtures/', import.meta.url);
 const packageVersion = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 function run(args, cwd) {

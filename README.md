@@ -9,7 +9,7 @@ We built our first tool, `percent-checker`, to catch pricing mistakes before a s
 You’ll need **Node.js 20+** and **Python 3.10+** (`python3` on your PATH). From the checkout, try an included sample without installing anything:
 
 ```bash
-node toolbox.mjs percent-checker sale scripts/commerce-data/sale-percent-check/fixtures/all-pass.input.csv 5
+node bin/toolbox.mjs percent-checker sale src/commerce-data/sale-percent-check/fixtures/all-pass.input.csv 5
 ```
 
 To run `toolbox` from any folder, run `npm link` once from the checkout. Then open the folder with your CSV and run:
@@ -24,7 +24,7 @@ toolbox percent-checker map sheet.csv 5
 
 Our team uses Matrixify to export a focused set of Shopify variants and pricing columns. **Matrixify is recommended, not required.** The checker needs a CSV with one row per variant you intend to check: `Variant Price` and `Variant Compare At Price` for discounts, or `Variant Cost` and `Variant Price` for margin.
 
-Don't feed it the full Shopify product export as-is. Filter to the variants you're checking, remove rows that only carry images or other non-pricing data, and map the headers if needed. You can also build the same CSV from a read-only store query using a tool you already have access to. See the [input format](scripts/commerce-data/sale-percent-check/README.md#input) for details.
+Don't feed it the full Shopify product export as-is. Filter to the variants you're checking, remove rows that only carry images or other non-pricing data, and map the headers if needed. You can also build the same CSV from a read-only store query using a tool you already have access to. See the [input format](src/commerce-data/sale-percent-check/README.md#input) for details.
 
 ## What `percent-checker` can check
 
@@ -39,7 +39,7 @@ Don't feed it the full Shopify product export as-is. Filter to the variants you'
 
 By default, the report is written next to your CSV. For example, the `map` command above writes `sheet.map-5.report.csv`. Use `--output <path>` to choose a different location. The command exits `0` if all rows pass, `1` if any are flagged (it still writes the report), and `2` for invalid arguments or file errors.
 
-Run `toolbox percent-checker --help` for options, or see the [script reference](scripts/commerce-data/sale-percent-check/README.md) for CSV headers, report columns, and how to run the Python script directly. For a browser guide, open [`dashboard/index.html`](dashboard/index.html) locally.
+Run `toolbox percent-checker --help` for options, or see the [script reference](src/commerce-data/sale-percent-check/README.md) for CSV headers, report columns, and how to run the Python script directly. For a browser guide, open [`dashboard/index.html`](dashboard/index.html) locally.
 
 ## Develop locally
 

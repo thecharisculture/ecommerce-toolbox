@@ -1,5 +1,5 @@
 // The list of scripts the dashboard shows.
-// Each category matches a domain folder under scripts/, and the sidebar groups by it.
+// Each category matches a domain folder under src/, and the sidebar groups by it.
 // To add a script: add an entry here and create its page under pages/<category>/.
 
 window.TOOLBOX_REGISTRY = [

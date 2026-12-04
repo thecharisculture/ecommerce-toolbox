@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { nameRows, printTo } from '../cli/help.mjs';
+import { nameRows, printTo } from '../src/cli/help.mjs';
 
 const BOLD_USAGE = '\x1b[1mUSAGE\x1b[0m';
 
