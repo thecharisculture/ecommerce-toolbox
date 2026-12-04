@@ -3,12 +3,12 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-import { exampleRows, flagRows, nameRows, printTo, renderHelp } from './cli/help.mjs';
-import { percentChecker } from './cli/percent-checker.mjs';
+import { exampleRows, flagRows, nameRows, printTo, renderHelp } from '../src/cli/help.mjs';
+import { percentChecker } from '../src/cli/percent-checker.mjs';
 
 // Each command describes itself: name, group, description, script, examples, plan.
 const COMMANDS = [percentChecker];
-const VERSION = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
+const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
 
 function topLevelHelp() {
@@ -33,7 +33,7 @@ function topLevelHelp() {
 
 function runPython(command, scriptArgs) {
   // Resolve the bundled script here; leave the caller's CSV paths relative to their terminal.
-  const script = fileURLToPath(new URL(command.script, import.meta.url));
+  const script = fileURLToPath(new URL(`../${command.script}`, import.meta.url));
   const { status, signal, error } = spawnSync('python3', [script, ...scriptArgs], { stdio: 'inherit' });
   if (error) {
     printTo(process.stderr, `toolbox: could not start python3: ${error.message}`);

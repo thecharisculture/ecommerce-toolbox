@@ -6,10 +6,10 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { planPercentCheck } from '../cli/percent-checker.mjs';
+import { planPercentCheck } from '../src/cli/percent-checker.mjs';
 
-const launcher = fileURLToPath(new URL('../toolbox.mjs', import.meta.url));
-const fixtures = new URL('../scripts/commerce-data/sale-percent-check/fixtures/', import.meta.url);
+const launcher = fileURLToPath(new URL('../bin/toolbox.mjs', import.meta.url));
+const fixtures = new URL('../src/commerce-data/sale-percent-check/fixtures/', import.meta.url);
 
 function toolbox(args, cwd) {
   const result = spawnSync(process.execPath, [launcher, ...args], { cwd, encoding: 'utf8' });

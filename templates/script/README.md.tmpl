@@ -11,7 +11,7 @@ Python 3.10+, standard library only.
 Run from the repository root:
 
 ```bash
-python3 scripts/{{path}}/{{module}}.py \
+python3 src/{{path}}/{{module}}.py \
   --file path/to/input.csv \
   --output path/to/report.csv
 ```
@@ -42,7 +42,7 @@ python3 scripts/{{path}}/{{module}}.py \
 ## Tests
 
 ```bash
-python3 -m unittest discover -s scripts/{{path}} -p 'test_*.py'
+python3 -m unittest discover -s src/{{path}} -p 'test_*.py'
 ```
 
 What each test proves, and its fixtures: [TESTS.md](TESTS.md).

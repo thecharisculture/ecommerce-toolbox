@@ -16,8 +16,8 @@ __pycache__/
 # Store data and generated reports stay on this machine
 *.csv
 # Only named fixtures are tracked. Real exports dropped into fixtures/ stay local.
-!scripts/**/fixtures/**/*.input.csv
-!scripts/**/fixtures/**/*.expected.csv
+!src/**/fixtures/**/*.input.csv
+!src/**/fixtures/**/*.expected.csv
 output/
 
 # Browser automation logs

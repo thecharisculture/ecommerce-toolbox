@@ -34,7 +34,7 @@ Python 3.10+, standard library only. No install step.
 Run from the repository root:
 
 ```bash
-python3 scripts/commerce-data/sale-percent-check/check_sale_percent.py \
+python3 src/commerce-data/sale-percent-check/check_sale_percent.py \
   --file path/to/prices.csv \
   --output path/to/report.csv \
   --percent 5
@@ -135,8 +135,8 @@ Against the synthetic mixed fixture (`fixtures/mixed.input.csv`). Output folders
 **Without `--percent`:**
 
 ```bash
-python3 scripts/commerce-data/sale-percent-check/check_sale_percent.py \
-  --file scripts/commerce-data/sale-percent-check/fixtures/mixed.input.csv \
+python3 src/commerce-data/sale-percent-check/check_sale_percent.py \
+  --file src/commerce-data/sale-percent-check/fixtures/mixed.input.csv \
   --output output/fixture-report.csv
 ```
 
@@ -159,8 +159,8 @@ CSV Row,Title,Variant SKU,Sale Price,Compare At Price,Sale Percentage (%),Status
 **With `--percent 5`:**
 
 ```bash
-python3 scripts/commerce-data/sale-percent-check/check_sale_percent.py \
-  --file scripts/commerce-data/sale-percent-check/fixtures/mixed.input.csv \
+python3 src/commerce-data/sale-percent-check/check_sale_percent.py \
+  --file src/commerce-data/sale-percent-check/fixtures/mixed.input.csv \
   --output output/fixture-report-5.csv \
   --percent 5
 ```
@@ -204,7 +204,7 @@ CSV Row,Title,Variant SKU,Sale Price,Compare At Price,Sale Percentage (%),Target
 ## Tests
 
 ```bash
-python3 -m unittest discover -s scripts/commerce-data/sale-percent-check -p 'test_*.py'
+python3 -m unittest discover -s src/commerce-data/sale-percent-check -p 'test_*.py'
 ```
 
 What each test proves: [TESTS.md](TESTS.md).

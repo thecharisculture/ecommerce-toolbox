@@ -3,7 +3,11 @@
 ## Layout
 
 ```
-scripts/<domain>/<script-slug>/   one folder per script
+bin/toolbox.mjs                   the `toolbox` command (package "bin")
+src/cli/                          Node modules behind each toolbox command
+src/<domain>/<script-slug>/       one folder per Python script
+tests/                            Node tests for the toolbox command
+dashboard/                        static guide for people (see below)
 templates/script/                 scaffold used by tools/new_script.py
 tools/                            repo-level helpers
 docs/                             this file and other reference notes
@@ -63,7 +67,7 @@ python3 tools/run_tests.py
 Or run one script's tests on their own:
 
 ```bash
-python3 -m unittest discover -s scripts/<domain>/<script-slug> -p 'test_*.py'
+python3 -m unittest discover -s src/<domain>/<script-slug> -p 'test_*.py'
 ```
 
 ## Dashboard
@@ -77,7 +81,7 @@ dashboard/pages/<domain>/<script-slug>.html   one human-readable page per script
 dashboard/assets/                             shared style.css and app.js
 ```
 
-- The sidebar groups scripts by their domain folder under `scripts/`.
+- The sidebar groups scripts by their domain folder under `src/`.
 - Pages are written for a non-developer: what it's for, when to use it, how to run it, how to read the output. Leave implementation details to the README.
 - To add a page, copy an existing one, update `data-root` and `data-page` on `<body>`, and add an entry to `registry.js`.
 

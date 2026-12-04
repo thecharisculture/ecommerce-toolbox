@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create a new script folder from templates/script.
+"""Create a new script folder under src/ from templates/script.
 
 Usage: python3 tools/new_script.py <domain>/<slug> "<one-line description>"
 Example: python3 tools/new_script.py commerce-data/compare-price-audit "Flag variants missing a compare-at price"
@@ -25,7 +25,7 @@ def main():
         parser.error('use lowercase kebab-case, as domain/slug')
 
     module = slug.replace('-', '_')
-    target = REPO / 'scripts' / domain / slug
+    target = REPO / 'src' / domain / slug
     if target.exists():
         parser.error(f'{target.relative_to(REPO)} already exists')
 

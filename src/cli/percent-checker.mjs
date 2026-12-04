@@ -77,7 +77,7 @@ export const percentChecker = {
   name: 'percent-checker',
   group: 'COMMERCE DATA COMMANDS',
   description: "Check a sheet's discounts: review, sale, map, min, range, margin",
-  script: 'scripts/commerce-data/sale-percent-check/check_sale_percent.py',
+  script: 'src/commerce-data/sale-percent-check/check_sale_percent.py',
   examples: ['toolbox percent-checker map sheet.csv 5', 'toolbox percent-checker sale sheet.csv 5'],
   plan: planPercentCheck,
 };

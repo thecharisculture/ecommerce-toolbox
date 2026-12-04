@@ -35,16 +35,16 @@
 
     <h2>How to run it</h2>
     <p>Open a terminal in the toolbox folder and run:</p>
-    <pre><code>python3 scripts/commerce-data/sale-percent-check/check_sale_percent.py \
+    <pre><code>python3 src/commerce-data/sale-percent-check/check_sale_percent.py \
   --file path/to/prices.csv \
   --output path/to/report.csv</code></pre>
     <p>To check that every product is exactly a given percent off, add <code>--percent</code>:</p>
-    <pre><code>python3 scripts/commerce-data/sale-percent-check/check_sale_percent.py \
+    <pre><code>python3 src/commerce-data/sale-percent-check/check_sale_percent.py \
   --file path/to/prices.csv \
   --output path/to/report.csv \
   --percent 5</code></pre>
     <p>To check MAP (no product more than 5% off), use <code>--max-percent</code> instead:</p>
-    <pre><code>python3 scripts/commerce-data/sale-percent-check/check_sale_percent.py \
+    <pre><code>python3 src/commerce-data/sale-percent-check/check_sale_percent.py \
   --file path/to/prices.csv \
   --output path/to/report.csv \
   --max-percent 5</code></pre>

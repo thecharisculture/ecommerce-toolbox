@@ -5,7 +5,7 @@ These tests show what the script promises. If a change breaks a promise, a test 
 **Run them** from the repository root:
 
 ```bash
-python3 -m unittest discover -s scripts/commerce-data/sale-percent-check -p 'test_*.py'
+python3 -m unittest discover -s src/commerce-data/sale-percent-check -p 'test_*.py'
 ```
 
 Expected result: `Ran 43 tests ... OK`. Run every script's tests with `python3 tools/run_tests.py`.
