@@ -20,75 +20,76 @@ The report then speaks in cost, price and margin.
 
 import argparse
 import csv
+import re
 import sys
 import time
 from collections import Counter
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, DecimalException, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 
 CENT = Decimal('0.01')
 PERCENT_PLACES = Decimal('0.0001')
+GROUPED_PRICE = re.compile(r'[+-]?[0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]*)?')
+ABOVE_COMPARE = 'Sale price is above compare-at'
 
 
-def price(text):
+def parse_price(text):
     """Parse a plain decimal price or US-formatted currency such as $1,234.56."""
-    value = Decimal(text.strip().removeprefix('$').replace(',', ''))
+    number = text.strip().removeprefix('$')
+    if ',' in number:
+        if not GROUPED_PRICE.fullmatch(number):
+            raise InvalidOperation
+        number = number.replace(',', '')
+    value = Decimal(number)
     if not value.is_finite() or value < 0:
         raise ValueError('Prices must be finite and nonnegative')
     return value
 
 
-def sale_percent(sale_text, compare_text):
-    sale = price(sale_text)
-    compare = price(compare_text)
-    if compare == 0:
-        raise ValueError('Compare-at price must be greater than zero')
-    percent = (compare - sale) / compare * 100
+def sale_percent(sale_price, compare_price):
+    """Calculate the discount for validated prices; compare_price must be positive."""
+    percent = (compare_price - sale_price) / compare_price * 100
     return str(percent.quantize(PERCENT_PLACES, rounding=ROUND_HALF_UP))
 
 
-def missing_price_status(sale_text, compare_text):
-    """Return a failure reason for a blank, zero, or zero-sale price, otherwise None.
-
-    A compare-at price of 0.00 is treated as missing, since some exports
-    write 0.00 where a product has no compare-at price.
-    """
+def validated_prices(sale_text, compare_text):
+    """Parse both prices once, checking blanks and export zero placeholders first."""
     if not sale_text.strip():
-        return 'Missing sale price'
+        raise ValueError('Missing sale price')
     if not compare_text.strip():
-        return 'Missing compare-at price'
-    if price(compare_text) == 0:
-        return 'Compare-at price is 0.00 (treated as missing)'
-    if price(sale_text) == 0:
-        return 'Sale price is 0.00'
-    return None
+        raise ValueError('Missing compare-at price')
+    compare_price = parse_price(compare_text)
+    if compare_price == 0:
+        raise ValueError('Compare-at price is 0.00 (treated as missing)')
+    sale_price = parse_price(sale_text)
+    if sale_price == 0:
+        raise ValueError('Sale price is 0.00')
+    return sale_price, compare_price
 
 
-def target_sale_price(compare_text, percent):
+def target_sale_price(compare_price, percent):
     """Sale price that is exactly `percent` off compare-at, rounded to the cent."""
-    compare = price(compare_text)
-    return (compare * (100 - percent) / 100).quantize(CENT, rounding=ROUND_HALF_UP)
+    return (compare_price * (100 - percent) / 100).quantize(CENT, rounding=ROUND_HALF_UP)
 
 
-def discount_limit_checks(sale_text, compare_text, min_percent, max_percent):
+def discount_limit_checks(sale_price, compare_price, min_percent, max_percent):
     """Check a valid row against --min-percent and --max-percent (either may be None).
 
     Returns the report cells for each limit given, and the failure reason or None.
     A minimum discount caps the price; a maximum discount sets its floor. Limit prices
     round like --percent, so a row exactly X% off passes both limits at X.
     """
-    sale = price(sale_text)
     cells, failure = [], None
     if min_percent is not None:
-        highest = target_sale_price(compare_text, min_percent)
-        within = sale <= highest
-        cells += [str(highest), yes_no(within)]
+        maximum_price = target_sale_price(compare_price, min_percent)
+        within = sale_price <= maximum_price
+        cells.extend([str(maximum_price), yes_no(within)])
         if not within:
             failure = f'Less than {min_percent.normalize():f}% off'
     if max_percent is not None:
-        lowest = target_sale_price(compare_text, max_percent)
-        within = sale >= lowest
-        cells += [str(lowest), yes_no(within)]
+        minimum_price = target_sale_price(compare_price, max_percent)
+        within = sale_price >= minimum_price
+        cells.extend([str(minimum_price), yes_no(within)])
         if not within:
             failure = f'More than {max_percent.normalize():f}% off'
     return cells, failure
@@ -113,7 +114,7 @@ MARGIN_WORDING = {
     'Missing compare-at price': 'Missing price',
     'Compare-at price is 0.00 (treated as missing)': 'Price is 0.00 (treated as missing)',
     'Sale price is 0.00': 'Cost is 0.00',
-    'Sale price is above compare-at': 'Price below cost',
+    ABOVE_COMPARE: 'Price below cost',
 }
 
 
@@ -129,24 +130,19 @@ def yes_no(flag):
 
 
 def percent_argument(text):
-    value = Decimal(text)
+    message = 'must be a number greater than 0 and less than 100'
+    try:
+        value = Decimal(text)
+    except InvalidOperation:
+        raise argparse.ArgumentTypeError(message) from None
     if not value.is_finite() or not 0 < value < 100:
-        raise argparse.ArgumentTypeError('--percent must be greater than 0 and less than 100')
+        raise argparse.ArgumentTypeError(message)
     return value
-
-
-ABOVE_COMPARE = 'Sale price is above compare-at'
-
-EXIT_MEANINGS = {
-    0: 'every row is OK',
-    1: 'one or more rows are flagged (the report is still written)',
-    2: 'bad arguments',
-}
 
 
 def run_demo_bar(seconds=5, width=30, stream=sys.stderr):
     """Draw a fixed progress bar over `seconds`. Demo only; does no real work."""
-    ticks = int(seconds * 10)
+    ticks = max(1, int(seconds * 10))
     for tick in range(ticks + 1):
         filled = width * tick // ticks
         bar = '#' * filled + '-' * (width - filled)
@@ -183,41 +179,71 @@ def main():
     parser.add_argument('--demo', action='store_true',
                         help='Show a fixed 5-second progress bar before the run (demo only)')
     args = parser.parse_args()
-    if args.margin and (args.percent or args.min_percent is not None or args.max_percent is not None):
+    has_limits = args.min_percent is not None or args.max_percent is not None
+    if args.margin is not None and (args.percent is not None or has_limits):
         parser.error('--margin cannot be combined with --percent, --min-percent or --max-percent')
     if args.margin:
         args.min_percent = args.margin
     args.sale_column = args.sale_column or ('Variant Cost' if args.margin else 'Variant Price')
     args.compare_column = args.compare_column or (
         'Variant Price' if args.margin else 'Variant Compare At Price')
-    reword = in_margin_terms if args.margin else (lambda text: text)
-    if args.file.resolve() == args.output.resolve():
-        parser.error('Input and output must be different files')
     if args.sale_column == args.compare_column:
         parser.error('Sale and compare-at columns must be different')
-    has_limits = args.min_percent is not None or args.max_percent is not None
-    if args.percent and has_limits:
+    if args.percent is not None and has_limits:
         parser.error('--percent cannot be combined with --min-percent or --max-percent')
-    if has_limits and None not in (args.min_percent, args.max_percent) \
-            and args.min_percent > args.max_percent:
+    if (args.min_percent is not None and args.max_percent is not None
+            and args.min_percent > args.max_percent):
         parser.error('--min-percent cannot be greater than --max-percent')
     if args.demo:
         run_demo_bar()
 
     try:
-        return check_file(args, parser, reword, has_limits)
-    except OSError as error:
+        counts = check_file(args)
+    except (OSError, csv.Error, ValueError) as error:
         parser.error(str(error))
+    return summarize(args, counts)
 
 
-def check_file(args, parser, reword, has_limits):
+def evaluate_row(sale_text, compare_text, args, rule_column_count):
+    """Return the percentage, rule cells, and status for a CSV row."""
+    blank_rules = [''] * rule_column_count
+    try:
+        sale_price, compare_price = validated_prices(sale_text, compare_text)
+        percent = sale_percent(sale_price, compare_price)
+        if sale_price > compare_price:
+            return percent, blank_rules, ABOVE_COMPARE
+        if args.percent is not None:
+            target = target_sale_price(compare_price, args.percent)
+            matches = sale_price == target
+            status = 'OK' if matches else f'Not {args.percent.normalize():f}% off'
+            return percent, [str(target), yes_no(matches)], status
+        if rule_column_count:
+            rule_values, failure = discount_limit_checks(
+                sale_price, compare_price, args.min_percent, args.max_percent)
+            return percent, rule_values, failure or 'OK'
+        return percent, blank_rules, 'OK'
+    except DecimalException:
+        return '', blank_rules, 'Invalid price'
+    except ValueError as error:
+        return '', blank_rules, str(error)
+
+
+def check_file(args):
+    try:
+        same_file = args.file.samefile(args.output)
+    except FileNotFoundError:
+        same_file = False
+    if same_file:
+        raise ValueError('Input and output must be different files')
+
     counts = Counter()
+    reword = in_margin_terms if args.margin else str
     with args.file.open(encoding='utf-8-sig', newline='') as source:
-        reader = csv.DictReader(source)
+        reader = csv.DictReader(source, strict=True)
         headers = reader.fieldnames or []
         for label in (args.sale_column, args.compare_column):
             if headers.count(label) != 1:
-                parser.error(f'Expected exactly one column with header {label!r}')
+                raise ValueError(f'Expected exactly one column with header {label!r}')
         identifiers = [label for label in ('ID', 'Title', 'Variant ID', 'Variant SKU')
                        if label in headers]
         if args.percent:
@@ -230,37 +256,20 @@ def check_file(args, parser, reword, has_limits):
             writer.writerow(['CSV Row', *identifiers, *map(reword, [
                 'Sale Price', 'Compare At Price', 'Sale Percentage (%)', *rule_columns, 'Status'])])
             for row_number, row in enumerate(reader, start=2):
-                sale = row[args.sale_column] or ''
-                compare = row[args.compare_column] or ''
-                rule_values = [''] * len(rule_columns)
-                try:
-                    missing = missing_price_status(sale, compare)
-                    if missing:
-                        percent, status = '', missing
-                    else:
-                        percent = sale_percent(sale, compare)
-                        status = 'OK' if price(sale) <= price(compare) else ABOVE_COMPARE
-                except InvalidOperation:
-                    percent, status = '', 'Invalid price'
-                except ValueError as error:
-                    percent, status = '', str(error)
-
-                if args.percent and status == 'OK':
-                    expected = target_sale_price(compare, args.percent)
-                    matches = price(sale) == expected
-                    rule_values = [str(expected), yes_no(matches)]
-                    if not matches:
-                        status = f'Not {args.percent.normalize():f}% off'
-                elif has_limits and status == 'OK':
-                    rule_values, failure = discount_limit_checks(
-                        sale, compare, args.min_percent, args.max_percent)
-                    status = failure or status
-
+                if None in row:
+                    raise ValueError(f'CSV row {row_number} has more fields than the header')
+                sale_text = row[args.sale_column] or ''
+                compare_text = row[args.compare_column] or ''
+                percent, rule_values, status = evaluate_row(
+                    sale_text, compare_text, args, len(rule_columns))
                 status = reword(status)
                 counts[status] += 1
                 writer.writerow([row_number, *(row[label] for label in identifiers),
-                                 sale, compare, percent, *rule_values, status])
+                                 sale_text, compare_text, percent, *rule_values, status])
+    return counts
 
+
+def summarize(args, counts):
     total = sum(counts.values())
     flagged = total - counts['OK']
     print(f'{args.output}: {total} rows, {counts["OK"]} OK, {flagged} flagged')
@@ -271,14 +280,14 @@ def check_file(args, parser, reword, has_limits):
             mode = f'margin check (--margin {args.margin.normalize():f})'
         elif args.percent:
             mode = f'rule check (--percent {args.percent.normalize():f})'
-        elif has_limits:
+        elif args.min_percent is not None or args.max_percent is not None:
             limits = [f'{flag} {value.normalize():f}' for flag, value in
                       (('--min-percent', args.min_percent), ('--max-percent', args.max_percent))
                       if value is not None]
             mode = f'discount limits ({", ".join(limits)})'
         else:
             mode = 'review'
-        print(f'\nRun details', file=sys.stderr)
+        print('\nRun details', file=sys.stderr)
         print(f'  Input:    {args.file}', file=sys.stderr)
         print(f'  Output:   {args.output}', file=sys.stderr)
         print(f'  Mode:     {mode}', file=sys.stderr)
@@ -286,7 +295,9 @@ def check_file(args, parser, reword, has_limits):
         for status, count in counts.items():
             if status != 'OK':
                 print(f'    {count} x {status}', file=sys.stderr)
-        print(f'  Exit code {code}: {EXIT_MEANINGS[code]}', file=sys.stderr)
+        meaning = ('one or more rows are flagged (the report is still written)'
+                   if flagged else 'every row is OK')
+        print(f'  Exit code {code}: {meaning}', file=sys.stderr)
     return code
 
 

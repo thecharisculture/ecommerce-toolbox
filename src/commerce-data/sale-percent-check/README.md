@@ -53,7 +53,7 @@ python3 src/commerce-data/sale-percent-check/check_sale_percent.py \
 | `--verbose` | no | Prints run details to stderr: input, output, mode, row counts, a count per status, and what the exit code means. |
 | `--demo` | no | Shows a fixed 5-second progress bar before the run. For demos only; it does no real work. |
 
-Stdout always carries just the one summary line. Verbose details and the progress bar go to stderr, so scripts that read stdout aren't affected.
+A completed run prints one summary line to stdout. Verbose details, the progress bar, and errors go to stderr. On exit `2`, don't use the report: an error encountered while reading or writing may leave it incomplete.
 
 `--percent` cannot be combined with `--min-percent` or `--max-percent` (exit 2). `--min-percent` and `--max-percent` can be used together; `--min-percent` greater than `--max-percent` is exit 2.
 
@@ -61,14 +61,14 @@ Stdout always carries just the one summary line. Verbose details and the progres
 
 One row per input row, with these columns:
 
-- `CSV Row`: row number in the source file (header is row 1)
+- `CSV Row`: logical CSV record number (header is row 1; quoted multiline records count once and empty lines are skipped)
 - `ID`, `Title`, `Variant ID`, `Variant SKU`: copied only when those headers exist
 - `Sale Price`, `Compare At Price`: the raw input text
 - `Sale Percentage (%)`: calculated discount, rounded to four decimals; blank if invalid
 - `Target Sale Price`, `Matches Target`: only with `--percent`. The sale price the target implies (compare-at × (100 − X) ÷ 100, rounded half-up to the cent), and `Yes` or `No` depending on whether the row's sale price equals it.
 - `Maximum Price`, `Within Min`: only with `--min-percent`. The highest sale price that is still at least X% off, and `Yes` or `No`.
 - `Minimum Price`, `Within Max`: only with `--max-percent`. The lowest sale price that is at most X% off (the MAP floor), and `Yes` or `No`. With both limits, the min columns come first.
-- `Status`: `OK`, or the reason the row is flagged. Flagged reasons are: `Missing sale price` or `Missing compare-at price` (a blank cell), `Compare-at price is 0.00 (treated as missing)`, `Sale price is 0.00`, `Invalid price` (text that isn't a number), `Sale price is above compare-at`, `Not X% off` when a row misses the target, or `Less than X% off` / `More than X% off` when a row is outside the limits.
+- `Status`: `OK`, or the reason the row is flagged (see [Row statuses](#row-statuses)).
 
 Flagged rows stay in the report with an explanation.
 
@@ -78,18 +78,17 @@ Every row gets exactly one status. `OK` means the row passed. Any other value me
 
 | Status | When it shows |
 |---|---|
-| `OK` | Both prices are present, numeric, and above zero, and the sale price is not above compare-at. With `--percent`, the sale price also matches the target. |
+| `OK` | Both prices are present, numeric, and above zero, the sale price is not above compare-at, and any requested target, limit, or margin check passes. |
 | `Missing sale price` | The sale cell is blank or only whitespace. |
 | `Missing compare-at price` | The compare-at cell is blank or only whitespace. |
 | `Compare-at price is 0.00 (treated as missing)` | The compare-at price is zero. Some exports write 0.00 for "no compare-at price." |
 | `Sale price is 0.00` | The sale price is zero. Usually a data error. |
-| `Invalid price` | A price cell holds text that isn't a number, such as `abc`. |
+| `Invalid price` | A price can't be parsed or used in the calculation, such as `abc`, `12,50`, or a value outside the supported decimal range. |
 | `Prices must be finite and nonnegative` | A price is negative, `NaN`, or infinite. |
-| `Sale price is above compare-at` | The sale price is higher than the compare-at price, so the row isn't on sale. The percentage is still shown (negative). Checked in both modes, before the target check. |
+| `Sale price is above compare-at` | The sale price is higher than the compare-at price, so the row isn't on sale. The percentage is still shown (negative). Checked before any target, limit, or margin rule. |
 | `Not X% off` | Both prices are valid, but the sale price doesn't equal the target. Only appears with `--percent X`, and X is your value (for example `Not 10% off`). |
 | `Less than X% off` | Only with `--min-percent X`. The sale price is above the maximum price. |
 | `More than X% off` | Only with `--max-percent X`. The sale price is below the minimum price (a MAP violation when X is the MAP percent). |
-| `Compare-at price must be greater than zero` | Not reachable from the CLI. It's a guard inside `sale_percent()`, and the zero compare-at check above catches the case first. |
 
 ## Exit codes
 
@@ -97,7 +96,7 @@ Every row gets exactly one status. `OK` means the row passed. Any other value me
 |---|---|
 | `0` | Every row is OK |
 | `1` | At least one row flagged. The report is still written. |
-| `2` | Bad arguments or an input/output file error |
+| `2` | Bad arguments, malformed input CSV, or a file error |
 
 ## Formula
 
@@ -108,7 +107,7 @@ Example: ($893.00 − $848.35) ÷ $893.00 × 100 = 5.0000%
 - A negative result means the sale price is above compare-at. That row is flagged.
 - A compare-at price of zero is a flagged row.
 - Prices are parsed as decimals and never rounded. Only the reported percentage is rounded.
-- Prices may include a leading `$` and thousands commas (`$1,234.56`).
+- Prices may include a leading `$` and properly grouped thousands commas (`$1,234.56`). In CSV, quote fields that contain commas.
 
 **Target check (`--percent X`):** target = compare-at × (100 − X) ÷ 100, rounded half-up to the cent. A row matches only if its sale price equals the target exactly. Example: $4.42 at 5% off gives $4.199, which rounds to a target of $4.20.
 

@@ -8,11 +8,13 @@ These tests show what the script promises. If a change breaks a promise, a test 
 python3 -m unittest discover -s src/commerce-data/sale-percent-check -p 'test_*.py'
 ```
 
-Expected result: `Ran 43 tests ... OK`. Run every script's tests with `python3 tools/run_tests.py`.
+Run all Python suites with `python3 tools/run_tests.py` and the Node CLI suite with `npm test`.
 
 Test code: [test_check_sale_percent.py](test_check_sale_percent.py). Test terms (unit, golden file, fixture): [repo conventions](../../../docs/conventions.md#terminology).
 
 ## Test data (fixtures)
+
+Golden tests compare every CSV cell, check that the report has one row per input record, verify summary counts and exit codes, and confirm the input is unchanged. Expected flagged rows are a passing test, not a failure.
 
 | Input | Mode | Expected file | Exit code |
 |---|---|---|---|
@@ -55,6 +57,7 @@ What `discount-limits` contains:
 |---|---|
 | `test_plain_decimal` | `12.50` reads as 12.50. |
 | `test_currency_with_commas_and_whitespace` | ` $1,234.56 ` reads as 1234.56. |
+| `test_invalid_comma_grouping_is_rejected` | Malformed grouping like `12,50` isn't silently read as 1250. |
 | `test_negative_is_rejected` | `-1.00` is rejected. |
 | `test_non_finite_is_rejected` | `NaN` is rejected. |
 | `test_text_is_invalid_operation` | `abc` is rejected. |
@@ -66,25 +69,21 @@ What `discount-limits` contains:
 | `test_documented_example` | 848.35 off 893.00 is `5.0000`%, the README example. |
 | `test_sale_above_compare_is_negative` | 105.00 vs 100.00 gives `-5.0000`. |
 | `test_equal_prices_are_zero` | Equal prices give `0.0000`. |
-| `test_zero_compare_at_is_rejected` | Compare-at of 0 can't be divided by. |
+| `test_rounds_fourth_decimal_half_up_at_a_tie` | 0.00005% rounds to 0.0001%. |
 
-## Blank and zero prices: `MissingPriceTests`
+## Blank and zero prices: `PriceValidationTests`
 
 | Test | What it proves |
 |---|---|
-| `test_blank_compare_is_missing_compare` | Blank compare-at gives `Missing compare-at price`. |
-| `test_blank_sale_is_missing_sale` | Blank sale gives `Missing sale price`. |
-| `test_zero_compare_is_treated_as_missing` | Compare-at 0.00 is treated as missing. |
-| `test_zero_sale_is_flagged` | Sale 0.00 is flagged. |
-| `test_whitespace_counts_as_blank` | A cell of only spaces counts as blank. |
-| `test_both_present_is_not_missing` | Two valid prices are not flagged. |
+| `test_missing_and_zero_prices` | Blank, whitespace-only and zero prices get the expected missing or zero status, including precedence when both prices have problems. |
+| `test_prices_are_not_rounded` | Input prices keep their original precision. |
 
 ## Target discount: `TargetTests`
 
 | Test | What it proves |
 |---|---|
 | `test_exact_target` | 5% off 100.00 is 95.00. |
-| `test_rounds_half_up_to_cent` | 5% off 4.42 is 4.199, which rounds to 4.20. |
+| `test_rounds_half_up_to_cent` | 5% off 4.30 gives 4.085, a tie that rounds up to 4.09. |
 | `test_percent_must_be_between_zero_and_hundred` | `--percent` rejects 0, 100, negatives, `NaN` and text; accepts 12.5. |
 
 What `margin` contains (cost / price, checked at 40%):
@@ -122,7 +121,6 @@ These run the script the way you do, as a command.
 
 | Test | What it proves |
 |---|---|
-| `test_fixture_report_uses_default_shopify_headers` | The default Matrixify column names work, and each `mixed` row gets the right status. |
 | `test_mixed_review_matches_golden` | Review report for `mixed` matches its expected file; exit `1`. |
 | `test_all_pass_review_matches_golden` | Review report for `all-pass` matches; exit `0`. |
 | `test_mixed_percent_5_matches_golden` | `--percent 5` report for `mixed` matches; exit `1`. |
@@ -135,19 +133,17 @@ These run the script the way you do, as a command.
 | `test_min_percent_status_reads_plainly` | *Inline.* `--min-percent 20` alone shows `Maximum Price` and `Less than 20% off`. |
 | `test_percent_cannot_combine_with_limits` | `--percent` with either limit flag exits `2`. |
 | `test_min_percent_cannot_exceed_max_percent` | `--min-percent 10 --max-percent 5` exits `2`. |
-| `test_clean_file_exits_zero` | *Inline.* A one-row clean file exits `0`. |
 | `test_percent_status_reads_plainly` | *Inline.* A miss shows as `Not 10% off`. |
 | `test_output_path_is_directory` | An output path that names a directory exits 2 without a traceback. |
 | `test_creates_missing_output_folder` | The output folder is created if it doesn't exist. |
 | `test_verbose_keeps_stdout_to_one_line` | `--verbose` details go to stderr; stdout stays one line. |
 | `test_demo_bar_finishes_at_100_percent` | The `--demo` bar reaches 100%. |
-| `test_input_and_output_must_differ` | Using the same file for input and output exits `2`. |
-
-## Not covered yet
-
-- `Invalid price` (text like `abc` in a price cell) and negative prices **from the command**. `price()` rejects them, but no fixture row reaches that status in the report.
-- A missing or repeated price column (exit `2`).
-- `--sale-column` and `--compare-column` set to the same column (exit `2`).
+| `test_input_and_output_must_differ` | The same path, a symlink, and a hard link all exit `2` without modifying the input. |
+| `test_invalid_percentage_arguments_exit_two` | All four percentage flags reject malformed or out-of-range input without a traceback or report. |
+| `test_required_headers_must_be_present_once` | Missing and duplicate required headers exit `2` without a report. |
+| `test_same_column_override_is_rejected` | Both price flags cannot select the same header. |
+| `test_invalid_rows_are_flagged_without_stopping_the_report` | Invalid, negative, nonfinite, zero, extreme, and missing prices are flagged; a later quoted currency row is checked correctly. |
+| `test_bad_csv_exits_two_without_traceback` | Unclosed quotes, extra fields, and invalid UTF-8 exit `2` with an error and no summary. |
 
 ## When you change the script
 
